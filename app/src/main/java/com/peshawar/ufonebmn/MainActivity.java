@@ -28,9 +28,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.HashSet;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -45,7 +43,9 @@ public class MainActivity extends AppCompatActivity {
     private boolean isWebVisible = false;
     private int totalScanned = 0;
 
-    private final LinkedHashMap<String, Integer> collectedNumbers = new LinkedHashMap<>();
+    private final ArrayList savedNumbers = new ArrayList();
+    private final ArrayList savedPrices = new ArrayList();
+    private final HashSet seenSet = new HashSet();
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private final Runnable huntLoopRunnable = new Runnable() {
@@ -68,7 +68,6 @@ public class MainActivity extends AppCompatActivity {
         root.setBackground(makeGradient("#060D1A", "#0D1B30", "#050A14", 0));
         root.setPadding(dp(12), dp(12), dp(12), dp(12));
 
-        // HD Header Card
         LinearLayout headerCard = new LinearLayout(this);
         headerCard.setOrientation(LinearLayout.VERTICAL);
         headerCard.setBackground(makeCard("#11213A", "#0A1426", "#FF6B00", 14, 1));
@@ -105,7 +104,6 @@ public class MainActivity extends AppCompatActivity {
         tvSub.setPadding(0, dp(4), 0, dp(10));
         headerCard.addView(tvSub);
 
-        // Live Stats Counters Row
         LinearLayout statsRow = new LinearLayout(this);
         statsRow.setOrientation(LinearLayout.HORIZONTAL);
 
@@ -156,7 +154,6 @@ public class MainActivity extends AppCompatActivity {
         headerCard.addView(statsRow);
         root.addView(headerCard);
 
-        // Quick 1-Tap Presets Row
         LinearLayout presetRow = new LinearLayout(this);
         presetRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams prstLp = new LinearLayout.LayoutParams(
@@ -186,7 +183,6 @@ public class MainActivity extends AppCompatActivity {
         presetRow.addView(btnPreset333);
         root.addView(presetRow);
 
-        // Controls Card
         LinearLayout ctrlCard = new LinearLayout(this);
         ctrlCard.setOrientation(LinearLayout.VERTICAL);
         ctrlCard.setBackground(makeCard("#0F1E36", "#091324", "#334155", 12, 1));
@@ -201,7 +197,6 @@ public class MainActivity extends AppCompatActivity {
         etDigits.setPadding(dp(10), dp(8), dp(10), dp(8));
         ctrlCard.addView(etDigits);
 
-        // Placement Buttons
         LinearLayout placeRow = new LinearLayout(this);
         placeRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams plLp = new LinearLayout.LayoutParams(
@@ -223,7 +218,6 @@ public class MainActivity extends AppCompatActivity {
         ctrlCard.addView(placeRow);
         updatePlacementUI();
 
-        // Charges Range: Min (0) to Max (1000)
         LinearLayout priceRow = new LinearLayout(this);
         priceRow.setOrientation(LinearLayout.HORIZONTAL);
 
@@ -259,7 +253,6 @@ public class MainActivity extends AppCompatActivity {
         priceRow.addView(etMaxPrice);
         ctrlCard.addView(priceRow);
 
-        // Start Hunt + Show Live Site
         LinearLayout actionRow = new LinearLayout(this);
         actionRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams acLp = new LinearLayout.LayoutParams(
@@ -297,7 +290,6 @@ public class MainActivity extends AppCompatActivity {
         ctrlCard.addView(actionRow);
         root.addView(ctrlCard);
 
-        // Live WebView
         webView = new WebView(this);
         WebSettings ws = webView.getSettings();
         ws.setJavaScriptEnabled(true);
@@ -319,7 +311,6 @@ public class MainActivity extends AppCompatActivity {
         webView.setVisibility(View.GONE);
         root.addView(webView);
 
-        // List Header
         TextView tvListHeader = new TextView(this);
         tvListHeader.setText("COLLECTED NUMBERS (TAP ANY NUMBER TO COPY)");
         tvListHeader.setTextColor(Color.parseColor("#94A3B8"));
@@ -328,7 +319,6 @@ public class MainActivity extends AppCompatActivity {
         tvListHeader.setPadding(dp(4), dp(8), dp(4), dp(4));
         root.addView(tvListHeader);
 
-        // Scrollable Results List
         ScrollView scroll = new ScrollView(this);
         LinearLayout.LayoutParams scLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
@@ -339,7 +329,6 @@ public class MainActivity extends AppCompatActivity {
         scroll.addView(listContainer);
         root.addView(scroll);
 
-        // Bottom Bar
         LinearLayout bottomRow = new LinearLayout(this);
         bottomRow.setOrientation(LinearLayout.HORIZONTAL);
         bottomRow.setPadding(0, dp(6), 0, 0);
@@ -363,7 +352,9 @@ public class MainActivity extends AppCompatActivity {
         clLp.setMargins(dp(4), 0, 0, 0);
         btnClear.setLayoutParams(clLp);
         btnClear.setOnClickListener(v -> {
-            collectedNumbers.clear();
+            savedNumbers.clear();
+            savedPrices.clear();
+            seenSet.clear();
             totalScanned = 0;
             refreshListUI();
         });
@@ -414,7 +405,7 @@ public class MainActivity extends AppCompatActivity {
     private void selectNewSimOfferJS() {
         String js = "(function(){"
                 + "var els = document.querySelectorAll('div,button,span,a,label');"
-                + "for(var i=0;i<els.length;i++){"
+                + "for(var i=0;i!=els.length;i++){"
                 + "  if(els[i].innerText && els[i].innerText.trim().indexOf('New SIM Offer')===0){"
                 + "    els[i].click(); break;"
                 + "  }"
@@ -429,13 +420,13 @@ public class MainActivity extends AppCompatActivity {
 
         String js = "(function(){"
                 + "var els = document.querySelectorAll('div,button,span,a,label');"
-                + "for(var i=0;i<els.length;i++){"
+                + "for(var i=0;i!=els.length;i++){"
                 + "  var t = els[i].innerText ? els[i].innerText.trim() : '';"
                 + "  if(t.indexOf('New SIM Offer')===0){ els[i].click(); }"
                 + "  if(t === '" + mode + "'){ els[i].click(); }"
                 + "}"
                 + "var inputs = document.querySelectorAll('input[type=\"text\"],input[type=\"search\"],input[type=\"number\"],input:not([type])');"
-                + "for(var j=0;j<inputs.length;j++){"
+                + "for(var j=0;j!=inputs.length;j++){"
                 + "  var ph = (inputs[j].placeholder || '').toLowerCase();"
                 + "  if(ph.indexOf('digit') !== -1 || ph.indexOf('enter') !== -1){"
                 + "    inputs[j].value = '" + digits + "';"
@@ -445,12 +436,12 @@ public class MainActivity extends AppCompatActivity {
                 + "}"
                 + "var btns = document.querySelectorAll('button,input[type=\"button\"],input[type=\"submit\"],a,span,div');"
                 + "var clickedSearch = false;"
-                + "for(var k=0;k<btns.length;k++){"
+                + "for(var k=0;k!=btns.length;k++){"
                 + "  var bt = btns[k].innerText ? btns[k].innerText.trim() : '';"
                 + "  if(bt === 'Search'){ btns[k].click(); clickedSearch = true; break; }"
                 + "}"
                 + "if(!clickedSearch){"
-                + "  for(var r=0;r<btns.length;r++){"
+                + "  for(var r=0;r!=btns.length;r++){"
                 + "    var rt = btns[r].innerText ? btns[r].innerText.trim() : '';"
                 + "    if(rt.indexOf('Refresh') !== -1){ btns[r].click(); break; }"
                 + "  }"
@@ -459,7 +450,7 @@ public class MainActivity extends AppCompatActivity {
                 + "  var results = [];"
                 + "  var bodyText = document.body.innerText || '';"
                 + "  var lines = bodyText.split('\\n');"
-                + "  for(var m=0;m<lines.length;m++){"
+                + "  for(var m=0;m!=lines.length;m++){"
                 + "    var match = lines[m].match(/033\\d{8}/);"
                 + "    if(match){"
                 + "      var num = match[0];"
@@ -486,7 +477,7 @@ public class MainActivity extends AppCompatActivity {
                     String filterDigits = etDigits.getText().toString().trim();
 
                     JSONArray arr = new JSONArray(jsonStr);
-                    for (int i = 0; i < arr.length(); i++) {
+                    for (int i = 0; i != arr.length(); i++) {
                         JSONObject obj = arr.getJSONObject(i);
                         String num = obj.getString("number");
                         int price = obj.getInt("price");
@@ -495,8 +486,10 @@ public class MainActivity extends AppCompatActivity {
                         if (price < minP || price > maxP) continue;
                         if (!matchesPlacement(num, filterDigits, placementMode)) continue;
 
-                        if (!collectedNumbers.containsKey(num)) {
-                            collectedNumbers.put(num, price);
+                        if (!seenSet.contains(num)) {
+                            seenSet.add(num);
+                            savedNumbers.add(num);
+                            savedPrices.add(price);
                         }
                     }
                     refreshListUI();
@@ -519,122 +512,11 @@ public class MainActivity extends AppCompatActivity {
 
     private void refreshListUI() {
         tvScannedCount.setText(String.valueOf(totalScanned));
-        tvSavedCount.setText(String.valueOf(collectedNumbers.size()));
+        tvSavedCount.setText(String.valueOf(savedNumbers.size()));
         listContainer.removeAllViews();
 
-        List> entries = new ArrayList<>(collectedNumbers.entrySet());
-        for (int i = entries.size() - 1; i >= 0; i--) {
-            Map.Entry<String, Integer> item = entries.get(i);
-            String num = item.getKey();
-            int price = item.getValue();
+        for (int i = savedNumbers.size() - 1; i >= 0; i--) {
+            final String num = String.valueOf(savedNumbers.get(i));
+            final String priceStr = String.valueOf(savedPrices.get(i));
 
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setBackground(makeCard("#13233D", "#0B1628", "#334155", 10, 1));
-            row.setPadding(dp(12), dp(10), dp(12), dp(10));
-            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            rLp.setMargins(0, 0, 0, dp(6));
-            row.setLayoutParams(rLp);
-
-            TextView tvNum = new TextView(this);
-            tvNum.setText((i + 1) + ".  " + num);
-            tvNum.setTextColor(Color.WHITE);
-            tvNum.setTextSize(15);
-            tvNum.setTypeface(null, Typeface.BOLD);
-            tvNum.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-
-            TextView tvBadge = new TextView(this);
-            tvBadge.setText("You Pay: Rs. " + price);
-            tvBadge.setTextColor(Color.parseColor("#4ADE80"));
-            tvBadge.setTextSize(11);
-            tvBadge.setTypeface(null, Typeface.BOLD);
-            tvBadge.setPadding(dp(10), dp(4), dp(10), dp(4));
-            tvBadge.setBackground(makeCard("#064E3B", "#043327", "#10B981", 16, 1));
-
-            row.addView(tvNum);
-            row.addView(tvBadge);
-            row.setOnClickListener(v -> {
-                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                if (cm != null) {
-                    cm.setPrimaryClip(ClipData.newPlainText("Ufone Number", num));
-                    Toast.makeText(this, "Copied: " + num, Toast.LENGTH_SHORT).show();
-                }
-            });
-            listContainer.addView(row);
-        }
-    }
-
-    private void copyAllNumbers() {
-        if (collectedNumbers.isEmpty()) {
-            Toast.makeText(this, "Abhi koi number jama nahi hua!", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        StringBuilder sb = new StringBuilder();
-        for (Map.Entry<String, Integer> e : collectedNumbers.entrySet()) {
-            sb.append(e.getKey()).append(" (You Pay: ").append(e.getValue()).append(")\n");
-        }
-        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        if (cm != null) {
-            cm.setPrimaryClip(ClipData.newPlainText("Ufone BMN Numbers", sb.toString()));
-            Toast.makeText(this, collectedNumbers.size() + " Numbers Copied!", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private Button makePresetBtn(String text) {
-        Button b = new Button(this);
-        b.setText(text);
-        b.setTextColor(Color.parseColor("#F5D06F"));
-        b.setTextSize(11);
-        b.setTypeface(null, Typeface.BOLD);
-        b.setBackground(makeCard("#1A2740", "#10192B", "#D4AF37", 8, 1));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(36), 1f);
-        lp.setMargins(dp(3), 0, dp(3), 0);
-        b.setLayoutParams(lp);
-        return b;
-    }
-
-    private Button makeTabBtn(String text) {
-        Button b = new Button(this);
-        b.setText(text);
-        b.setTextColor(Color.WHITE);
-        b.setTextSize(12);
-        b.setTypeface(null, Typeface.BOLD);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(38), 1f);
-        lp.setMargins(dp(2), 0, dp(2), 0);
-        b.setLayoutParams(lp);
-        return b;
-    }
-
-    private GradientDrawable makeCard(String topHex, String botHex, String strokeHex, int radiusDp, int strokeDp) {
-        GradientDrawable gd = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{Color.parseColor(topHex), Color.parseColor(botHex)});
-        gd.setStroke(dp(strokeDp), Color.parseColor(strokeHex));
-        gd.setCornerRadius(dp(radiusDp));
-        return gd;
-    }
-
-    private GradientDrawable makeGradient(String c1, String c2, String c3, int radiusDp) {
-        GradientDrawable gd = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{Color.parseColor(c1), Color.parseColor(c2), Color.parseColor(c3)});
-        gd.setCornerRadius(dp(radiusDp));
-        return gd;
-    }
-
-    private int parseIntSafe(String s, int def) {
-        try { return Integer.parseInt(s.trim()); } catch (Exception e) { return def; }
-    }
-
-    private int dp(int v) {
-        return Math.round(v * getResources().getDisplayMetrics().density);
-    }
-
-    @Override
-    protected void onDestroy() {
-        handler.removeCallbacks(huntLoopRunnable);
-        super.onDestroy();
-    }
-}
+            Linear
