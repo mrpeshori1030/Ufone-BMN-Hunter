@@ -68,7 +68,6 @@ public class MainActivity extends AppCompatActivity {
         root.setBackground(makeGradient("#060D1A", "#0D1B30", "#050A14", 0));
         root.setPadding(dp(12), dp(12), dp(12), dp(12));
 
-        // HD Header Card
         LinearLayout headerCard = new LinearLayout(this);
         headerCard.setOrientation(LinearLayout.VERTICAL);
         headerCard.setBackground(makeCard("#11213A", "#0A1426", "#FF6B00", 14, 1));
@@ -105,7 +104,6 @@ public class MainActivity extends AppCompatActivity {
         tvSub.setPadding(0, dp(4), 0, dp(10));
         headerCard.addView(tvSub);
 
-        // Live Stats Counters Row
         LinearLayout statsRow = new LinearLayout(this);
         statsRow.setOrientation(LinearLayout.HORIZONTAL);
 
@@ -156,7 +154,6 @@ public class MainActivity extends AppCompatActivity {
         headerCard.addView(statsRow);
         root.addView(headerCard);
 
-        // Quick 1-Tap Presets Row (0333 + Rs.0  &  9 + Rs.0)
         LinearLayout presetRow = new LinearLayout(this);
         presetRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams prstLp = new LinearLayout.LayoutParams(
@@ -186,7 +183,6 @@ public class MainActivity extends AppCompatActivity {
         presetRow.addView(btnPreset333);
         root.addView(presetRow);
 
-        // Controls Card
         LinearLayout ctrlCard = new LinearLayout(this);
         ctrlCard.setOrientation(LinearLayout.VERTICAL);
         ctrlCard.setBackground(makeCard("#0F1E36", "#091324", "#334155", 12, 1));
@@ -201,7 +197,6 @@ public class MainActivity extends AppCompatActivity {
         etDigits.setPadding(dp(10), dp(8), dp(10), dp(8));
         ctrlCard.addView(etDigits);
 
-        // Placement Buttons: Starting | Anywhere | Ending
         LinearLayout placeRow = new LinearLayout(this);
         placeRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams plLp = new LinearLayout.LayoutParams(
@@ -223,7 +218,6 @@ public class MainActivity extends AppCompatActivity {
         ctrlCard.addView(placeRow);
         updatePlacementUI();
 
-        // Charges Range: Min (0) to Max (1000)
         LinearLayout priceRow = new LinearLayout(this);
         priceRow.setOrientation(LinearLayout.HORIZONTAL);
 
@@ -259,191 +253,8 @@ public class MainActivity extends AppCompatActivity {
         priceRow.addView(etMaxPrice);
         ctrlCard.addView(priceRow);
 
-        // Start Hunt + Show Live Site
         LinearLayout actionRow = new LinearLayout(this);
         actionRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams acLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        acLp.setMargins(0, dp(8), 0, 0);
-        actionRow.setLayoutParams(acLp);
-
-        btnHunt = new Button(this);
-        btnHunt.setText("▶ START AUTO HUNT");
-        btnHunt.setTextColor(Color.WHITE);
-        btnHunt.setTypeface(null, Typeface.BOLD);
-        btnHunt.setBackground(makeCard("#16A34A", "#0D7A34", "#4ADE80", 10, 1));
-        LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(0, dp(44), 1.5f);
-        hLp.setMargins(0, 0, dp(4), 0);
-        btnHunt.setLayoutParams(hLp);
-        btnHunt.setOnClickListener(v -> toggleHunt());
-
-        btnToggleWeb = new Button(this);
-        btnToggleWeb.setText("LIVE SITE");
-        btnToggleWeb.setTextColor(Color.WHITE);
-        btnToggleWeb.setTextSize(11);
-        btnToggleWeb.setTypeface(null, Typeface.BOLD);
-        btnToggleWeb.setBackground(makeCard("#1E3A5F", "#122640", "#38BDF8", 10, 1));
-        LinearLayout.LayoutParams wLp = new LinearLayout.LayoutParams(0, dp(44), 0.8f);
-        wLp.setMargins(dp(4), 0, 0, 0);
-        btnToggleWeb.setLayoutParams(wLp);
-        btnToggleWeb.setOnClickListener(v -> {
-            isWebVisible = !isWebVisible;
-            webView.setVisibility(isWebVisible ? View.VISIBLE : View.GONE);
-            btnToggleWeb.setText(isWebVisible ? "HIDE SITE" : "LIVE SITE");
-        });
-
-        actionRow.addView(btnHunt);
-        actionRow.addView(btnToggleWeb);
-        ctrlCard.addView(actionRow);
-        root.addView(ctrlCard);
-
-        // Live WebView
-        webView = new WebView(this);
-        WebSettings ws = webView.getSettings();
-        ws.setJavaScriptEnabled(true);
-        ws.setDomStorageEnabled(true);
-        ws.setUserAgentString("Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36");
-        webView.addJavascriptInterface(new UfoneBridge(), "AndroidHunter");
-        webView.setWebChromeClient(new WebChromeClient());
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                tvStatusBadge.setText("● CONNECTED");
-                selectNewSimOfferJS();
-            }
-        });
-        LinearLayout.LayoutParams webLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(230));
-        webLp.setMargins(0, dp(8), 0, 0);
-        webView.setLayoutParams(webLp);
-        webView.setVisibility(View.GONE);
-        root.addView(webView);
-
-        // List Header
-        TextView tvListHeader = new TextView(this);
-        tvListHeader.setText("COLLECTED NUMBERS (TAP ANY NUMBER TO COPY)");
-        tvListHeader.setTextColor(Color.parseColor("#94A3B8"));
-        tvListHeader.setTextSize(10);
-        tvListHeader.setTypeface(null, Typeface.BOLD);
-        tvListHeader.setPadding(dp(4), dp(8), dp(4), dp(4));
-        root.addView(tvListHeader);
-
-        // Scrollable Results List
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout.LayoutParams scLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-        scroll.setLayoutParams(scLp);
-
-        listContainer = new LinearLayout(this);
-        listContainer.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(listContainer);
-        root.addView(scroll);
-
-        // Bottom Bar: Copy All + Clear
-        LinearLayout bottomRow = new LinearLayout(this);
-        bottomRow.setOrientation(LinearLayout.HORIZONTAL);
-        bottomRow.setPadding(0, dp(6), 0, 0);
-
-        Button btnCopyAll = new Button(this);
-        btnCopyAll.setText("COPY ALL NUMBERS");
-        btnCopyAll.setTextColor(Color.parseColor("#060D1A"));
-        btnCopyAll.setTypeface(null, Typeface.BOLD);
-        btnCopyAll.setBackground(makeCard("#FF7A1A", "#E65100", "#FDBA74", 10, 1));
-        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(0, dp(44), 1.5f);
-        cLp.setMargins(0, 0, dp(4), 0);
-        btnCopyAll.setLayoutParams(cLp);
-        btnCopyAll.setOnClickListener(v -> copyAllNumbers());
-
-        Button btnClear = new Button(this);
-        btnClear.setText("CLEAR");
-        btnClear.setTextColor(Color.WHITE);
-        btnClear.setTypeface(null, Typeface.BOLD);
-        btnClear.setBackground(makeCard("#7F1D1D", "#450A0A", "#EF4444", 10, 1));
-        LinearLayout.LayoutParams clLp = new LinearLayout.LayoutParams(0, dp(44), 0.6f);
-        clLp.setMargins(dp(4), 0, 0, 0);
-        btnClear.setLayoutParams(clLp);
-        btnClear.setOnClickListener(v -> {
-            collectedNumbers.clear();
-            totalScanned = 0;
-            refreshListUI();
-        });
-
-        bottomRow.addView(btnCopyAll);
-        bottomRow.addView(btnClear);
-        root.addView(bottomRow);
-
-        setContentView(root);
-        webView.loadUrl("https://www.ufone.com/BMN/");
-    }
-
-    private void setPlacement(String mode) {
-        placementMode = mode;
-        updatePlacementUI();
-    }
-
-    private void updatePlacementUI() {
-        btnStart.setBackground(placementMode.equals("Starting")
-                ? makeCard("#FF6B00", "#CC5200", "#FDBA74", 8, 1)
-                : makeCard("#162844", "#112038", "#334155", 8, 1));
-        btnAnywhere.setBackground(placementMode.equals("Anywhere")
-                ? makeCard("#FF6B00", "#CC5200", "#FDBA74", 8, 1)
-                : makeCard("#162844", "#112038", "#334155", 8, 1));
-        btnEnd.setBackground(placementMode.equals("Ending")
-                ? makeCard("#FF6B00", "#CC5200", "#FDBA74", 8, 1)
-                : makeCard("#162844", "#112038", "#334155", 8, 1));
-    }
-
-    private void toggleHunt() {
-        isHunting = !isHunting;
-        if (isHunting) {
-            btnHunt.setText("⏹ STOP HUNTING");
-            btnHunt.setBackground(makeCard("#DC2626", "#991B1B", "#FCA5A5", 10, 1));
-            tvStatusBadge.setText("● HUNTING LIVE");
-            tvStatusBadge.setTextColor(Color.parseColor("#FACC15"));
-            handler.removeCallbacks(huntLoopRunnable);
-            handler.post(huntLoopRunnable);
-        } else {
-            btnHunt.setText("▶ START AUTO HUNT");
-            btnHunt.setBackground(makeCard("#16A34A", "#0D7A34", "#4ADE80", 10, 1));
-            tvStatusBadge.setText("● PAUSED");
-            tvStatusBadge.setTextColor(Color.parseColor("#4ADE80"));
-            handler.removeCallbacks(huntLoopRunnable);
-        }
-    }
-
-    private void selectNewSimOfferJS() {
-        String js = "(function(){"
-                + "var els = document.querySelectorAll('div,button,span,a,label');"
-                + "for(var i=0;i<els.length;i++){"
-                + "  if(els[i].innerText && els[i].innerText.trim().indexOf('New SIM Offer')===0){"
-                + "    els[i].click(); break;"
-                + "  }"
-                + "}"
-                + "})();";
-        webView.evaluateJavascript(js, null);
-    }
-
-    private void injectSearchAndScrapeJS() {
-        String digits = etDigits.getText().toString().trim().replace("'", "");
-        String mode = placementMode;
-
-        String js = "(function(){"
-                + "var els = document.querySelectorAll('div,button,span,a,label');"
-                + "for(var i=0;i<els.length;i++){"
-                + "  var t = els[i].innerText ? els[i].innerText.trim() : '';"
-                + "  if(t.indexOf('New SIM Offer')===0){ els[i].click(); }"
-                + "  if(t === '" + mode + "'){ els[i].click(); }"
-                + "}"
-                + "var inputs = document.querySelectorAll('input[type=\"text\"],input[type=\"search\"],input[type=\"number\"],input:not([type])');"
-                + "for(var j=0;j<inputs.length;j++){"
-                + "  var ph = (inputs[j].placeholder || '').toLowerCase();"
-                + "  if(ph.indexOf('digit') !== -1 || ph.indexOf('enter') !== -1){"
-                + "    inputs[j].value = '" + digits + "';"
-                + "    inputs[j].dispatchEvent(new Event('input', {bubbles:true}));"
-                + "    inputs[j].dispatchEvent(new Event('change', {bubbles:true}));"
-                + "  }"
-                + "}"
-                + "var btns = document.querySelectorAll('button,input[type=\"button\"],input[type=\"submit\"],a,span,div');"
-                + "var clickedSearch = false;"
-                + "for(var k=0;k<btns.length;k++){"
-                + "  var bt = btns
+        acLp.setMargins(0, dp(8), 0,
